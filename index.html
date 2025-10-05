@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Traffic Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .traffic-light {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 10px auto;
+            opacity: 0.3;
+            transition: all 0.3s ease;
+        }
+        
+        .traffic-light.active {
+            opacity: 1;
+            box-shadow: 0 0 20px currentColor;
+        }
+        
+        .map-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background-color: #1e293b;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        
+        .road {
+            position: absolute;
+            background-color: #334155;
+        }
+        
+        .horizontal-road {
+            width: 100%;
+            height: 40px;
+        }
+        
+        .vertical-road {
+            width: 40px;
+            height: 100%;
+        }
+        
+        .intersection {
+            position: absolute;
+            background-color: #475569;
+            width: 40px;
+            height: 40px;
+        }
+        
+        .vehicle {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            transition: all 0.5s ease;
+            z-index: 10;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        .glow-effect {
+            position: relative;
+        }
+        
+        .glow-effect::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: inherit;
+            box-shadow: 0 0 15px currentColor;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .glow-effect:hover::after {
+            opacity: 0.7;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+        
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen">
+    <!-- Header/Navbar -->
+    <header class="bg-gray-800 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-traffic-light text-blue-400 text-2xl"></i>
+                    <h1 class="text-xl font-bold">Smart<span class="text-blue-400">Traffic</span></h1>
+                </div>
+                
+                <nav class="hidden md:flex space-x-6">
+                    <a href="#dashboard" class="hover:text-blue-400 transition">Dashboard</a>
+                    <a href="#analytics" class="hover:text-blue-400 transition">Analytics</a>
+                    <a href="#alerts" class="hover:text-blue-400 transition">Alerts</a>
+                    <a href="#settings" class="hover:text-blue-400 transition">Settings</a>
+                </nav>
+                
+                <div class="flex items-center space-x-4">
+                    <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-700 transition">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <div class="relative">
+                        <button class="p-2 rounded-full hover:bg-gray-700 transition">
+                            <i class="fas fa-bell"></i>
+                            <span class="absolute top-0 right-0 h-2 w-2 rounded-full bg-red-500"></span>
+                        </button>
+                    </div>
+                    <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center">
+                        <span class="text-sm font-medium">AD</span>
+                    </div>
+                </div>
+                
+                <button class="md:hidden p-2 rounded-full hover:bg-gray-700 transition">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-6">
+        <!-- Dashboard Overview -->
+        <section id="dashboard" class="mb-12">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Dashboard Overview</h2>
+                <div class="flex space-x-2">
+                    <button class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition">Today</button>
+                    <button class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">Week</button>
+                    <button class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">Month</button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <!-- Traffic Flow Card -->
+                <div class="bg-gray-800 rounded-xl p-6 shadow-lg glow-effect hover:border-blue-500 border border-gray-700 transition">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-400">Traffic Flow</p>
+                            <h3 class="text-2xl font-bold mt-1">72% <span class="text-sm text-green-400">+2.4%</span></h3>
+                        </div>
+                        <div class="p-3 rounded-lg bg-blue-900/30 text-blue-400">
+                            <i class="fas fa-car text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-blue-500 to-blue-300 rounded-full" style="width: 72%"></div>
+                        </div>
+                        <p class="text-sm text-gray-400 mt-2">Better than yesterday</p>
+                    </div>
+                </div>
+                
+                <!-- Congestion Level Card -->
+                <div class="bg-gray-800 rounded-xl p-6 shadow-lg glow-effect hover:border-red-500 border border-gray-700 transition">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-400">Congestion Level</p>
+                            <h3 class="text-2xl font-bold mt-1">28% <span class="text-sm text-red-400">-1.2%</span></h3>
+                        </div>
+                        <div class="p-3 rounded-lg bg-red-900/30 text-red-400">
+                            <i class="fas fa-traffic-light text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-red-500 to-orange-400 rounded-full" style="width: 28%"></div>
+                        </div>
+                        <p class="text-sm text-gray-400 mt-2">2% lower than average</p>
+                    </div>
+                </div>
+                
+                <!-- Incidents Reported Card -->
+                <div class="bg-gray-800 rounded-xl p-6 shadow-lg glow-effect hover:border-yellow-500 border border-gray-700 transition">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-400">Incidents</p>
+                            <h3 class="text-2xl font-bold mt-1">4 <span class="text-sm text-yellow-400">Active</span></h3>
+                        </div>
+                        <div class="p-3 rounded-lg bg-yellow-900/30 text-yellow-400">
+                            <i class="fas fa-exclamation-triangle text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-yellow-500 to-amber-400 rounded-full" style="width: 20%"></div>
+                        </div>
+                        <p class="text-sm text-gray-400 mt-2">1 new in last hour</p>
+                    </div>
+                </div>
+                
+                <!-- Emissions Saved Card -->
+                <div class="bg-gray-800 rounded-xl p-6 shadow-lg glow-effect hover:border-green-500 border border-gray-700 transition">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-gray-400">Emissions Saved</p>
+                            <h3 class="text-2xl font-bold mt-1">1.2t <span class="text-sm text-green-400">CO₂</span></h3>
+                        </div>
+                        <div class="p-3 rounded-lg bg-green-900/30 text-green-400">
+                            <i class="fas fa-leaf text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-green-500 to-emerald-400 rounded-full" style="width: 45%"></div>
+                        </div>
+                        <p class="text-sm text-gray-400 mt-2">Equivalent to 50 trees</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Traffic Map -->
+            <div class="bg-gray-800 rounded-xl p-6 shadow-lg mb-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">Live Traffic Map</h3>
+                    <div class="flex space-x-2">
+                        <button class="px-3 py-1 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-sm">
+                            <i class="fas fa-layer-group mr-1"></i> Layers
+                        </button>
+                        <button class="px-3 py-1 bg-blue-600 hover:bg-blue-700 rounded-lg transition text-sm">
+                            <i class="fas fa-sync-alt mr-1"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="map-container">
+                    <!-- Horizontal roads -->
+                    <div class="road horizontal-road" style="top: 80px;"></div>
+                    <div class="road horizontal-road" style="top: 200px;"></div>
+                    <div class="road horizontal-road" style="top: 320px;"></div>
+                    
+                    <!-- Vertical roads -->
+                    <div class="road vertical-road" style="left: 25%;"></div>
+                    <div class="road vertical-road" style="left: 50%;"></div>
+                    <div class="road vertical-road" style="left: 75%;"></div>
+                    
+                    <!-- Intersections -->
+                    <div class="intersection" style="top: 80px; left: 25%;"></div>
+                    <div class="intersection" style="top: 80px; left: 50%;"></div>
+                    <div class="intersection" style="top: 80px; left: 75%;"></div>
+                    <div class="intersection" style="top: 200px; left: 25%;"></div>
+                    <div class="intersection" style="top: 200px; left: 50%;"></div>
+                    <div class="intersection" style="top: 200px; left: 75%;"></div>
+                    <div class="intersection" style="top: 320px; left: 25%;"></div>
+                    <div class="intersection" style="top: 320px; left: 50%;"></div>
+                    <div class="intersection" style="top: 320px; left: 75%;"></div>
+                    
+                    <!-- Vehicles -->
+                    <div class="vehicle bg-blue-500" style="top: 70px; left: 10%;"></div>
+                    <div class="vehicle bg-blue-500" style="top: 70px; left: 30%;"></div>
+                    <div class="vehicle bg-blue-500" style="top: 70px; left: 60%;"></div>
+                    <div class="vehicle bg-blue-500" style="top: 190px; left: 15%;"></div>
+                    <div class="vehicle bg-blue-500" style="top: 190px; left: 45%;"></div>
+                    <div class="vehicle bg-blue-500" style="top: 190px; left: 80%;"></div>
+                    <div class="vehicle bg-blue-500" style="top: 310px; left: 20%;"></div>
+                    <div class="vehicle bg-blue-500" style="top: 310px; left: 55%;"></div>
+                    <div class="vehicle bg-blue-500" style="top: 310px; left: 70%;"></div>
+                    
+                    <!-- Traffic lights -->
+                    <div class="absolute" style="top: 60px; left: 25%;">
+                        <div class="traffic-light bg-red-500 active" id="light1"></div>
+                        <div class="traffic-light bg-yellow-500"></div>
+                        <div class="traffic-light bg-green-500"></div>
+                    </div>
+                    
+                    <div class="absolute" style="top: 180px; left: 50%;">
+                        <div class="traffic-light bg-red-500"></div>
+                        <div class="traffic-light bg-yellow-500"></div>
+                        <div class="traffic-light bg-green-500 active" id="light2"></div>
+                    </div>
+                    
+                    <div class="absolute" style="top: 300px; left: 75%;">
+                        <div class="traffic-light bg-red-500"></div>
+                        <div class="traffic-light bg-yellow-500 active" id="light3"></div>
+                        <div class="traffic-light bg-green-500"></div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-between mt-4 text-sm text-gray-400">
+                    <div>
+                        <span class="inline-block w-3 h-3 rounded-full bg-blue-500 mr-1"></span>
+                        <span>Normal flow</span>
+                    </div>
+                    <div>
+                        <span class="inline-block w-3 h-3 rounded-full bg-green-500 mr-1"></span>
+                        <span>Free flow</span>
+                    </div>
+                    <div>
+                        <span class="inline-block w-3 h-3 rounded-full bg-yellow-500 mr-1"></span>
+                        <span>Moderate</span>
+                    </div>
+                    <div>
+                        <span class="inline-block w-3 h-3 rounded-full bg-red-500 mr-1"></span>
+                        <span>Congested</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Traffic Control Panel -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-gray-800 rounded-xl p-6 shadow-lg lg:col-span-2">
+                    <h3 class="text-xl font-bold mb-4">Traffic Control Panel</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-gray-700/50 p-4 rounded-lg">
+                            <h4 class="font-medium mb-2">Main Avenue</h4>
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="text-sm text-gray-400">Current Status</p>
+                                    <p class="text-green-400 font-medium">Flowing</p>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button class="p-2 bg-gray-600 hover:bg-gray-500 rounded-lg transition">
+                                        <i class="fas fa-cog"></i>
+                                    </button>
+                                    <button class="p-2 bg-blue-600 hover:bg-blue-500 rounded-lg transition">
+                                        <i class="fas fa-chart-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <div class="flex justify-between text-sm text-gray-400 mb-1">
+                                    <span>Flow rate</span>
+                                    <span>65%</span>
+                                </div>
+                                <div class="h-2 bg-gray-600 rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-blue-500 to-blue-300 rounded-full" style="width: 65%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-700/50 p-4 rounded-lg">
+                            <h4 class="font-medium mb-2">Central Cross</h4>
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="text-sm text-gray-400">Current Status</p>
+                                    <p class="text-yellow-400 font-medium">Moderate</p>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button class="p-2 bg-gray-600 hover:bg-gray-500 rounded-lg transition">
+                                        <i class="fas fa-cog"></i>
+                                    </button>
+                                    <button class="p-2 bg-blue-600 hover:bg-blue-500 rounded-lg transition">
+                                        <i class="fas fa-chart-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <div class="flex justify-between text-sm text-gray-400 mb-1">
+                                    <span>Flow rate</span>
+                                    <span>45%</span>
+                                </div>
+                                <div class="h-2 bg-gray-600 rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-yellow-500 to-amber-400 rounded-full" style="width: 45%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-700/50 p-4 rounded-lg">
+                            <h4 class="font-medium mb-2">North Bridge</h4>
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="text-sm text-gray-400">Current Status</p>
+                                    <p class="text-red-400 font-medium">Congested</p>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button class="p-2 bg-gray-600 hover:bg-gray-500 rounded-lg transition">
+                                        <i class="fas fa-cog"></i>
+                                    </button>
+                                    <button class="p-2 bg-blue-600 hover:bg-blue-500 rounded-lg transition">
+                                        <i class="fas fa-chart-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <div class="flex justify-between text-sm text-gray-400 mb-1">
+                                    <span>Flow rate</span>
+                                    <span>28%</span>
+                                </div>
+                                <div class="h-2 bg-gray-600 rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-red-500 to-orange-400 rounded-full" style="width: 28%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-700/50 p-4 rounded-lg">
+                            <h4 class="font-medium mb-2">South Express</h4>
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="text-sm text-gray-400">Current Status</p>
+                                    <p class="text-green-400 font-medium">Flowing</p>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button class="p-2 bg-gray-600 hover:bg-gray-500 rounded-lg transition">
+                                        <i class="fas fa-cog"></i>
+                                    </button>
+                                    <button class="p-2 bg-blue-600 hover:bg-blue-500 rounded-lg transition">
+                                        <i class="fas fa-chart-line"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <div class="flex justify-between text-sm text-gray-400 mb-1">
+                                    <span>Flow rate</span>
+                                    <span>72%</span>
+                                </div>
+                                <div class="h-2 bg-gray-600 rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-blue-500 to-blue-300 rounded-full" style="width: 72%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-800 rounded-xl p-6 shadow-lg">
+                    <h3 class="text-xl font-bold mb-4">Traffic Light Control</h3>
+                    
+                    <div class="space-y-6">
+                        <div class="bg-gray-700/50 p-4 rounded-lg">
+                            <h4 class="font-medium mb-3">Intersection #42</h4>
+                            <div class="flex justify-center space-x-8">
+                                <div class="text-center">
+                                    <p class="text-sm text-gray-400 mb-2">North-South</p>
+                                    <div class="traffic-light bg-red-500 active"></div>
+                                    <div class="traffic-light bg-yellow-500"></div>
+                                    <div class="traffic-light bg-green-500"></div>
+                                    <button class="mt-2 px-3 py-1 bg-gray-600 hover:bg-gray-500 rounded text-sm transition">
+                                        Adjust
+                                    </button>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-sm text-gray-400 mb-2">East-West</p>
+                                    <div class="traffic-light bg-red-500"></div>
+                                    <div class="traffic-light bg-yellow-500"></div>
+                                    <div class="traffic-light bg-green-500 active"></div>
+                                    <button class="mt-2 px-3 py-1 bg-gray-600 hover:bg-gray-500 rounded text-sm transition">
+                                        Adjust
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-700/50 p-4 rounded-lg">
+                            <h4 class="font-medium mb-3">Timing Configuration</h4>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm text-gray-400 mb-1">Green Light Duration</label>
+                                    <input type="range" min="10" max="120" value="45" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                                    <div class="flex justify-between text-xs text-gray-400 mt-1">
+                                        <span>10s</span>
+                                        <span>45s</span>
+                                        <span>120s</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-400 mb-1">Yellow Light Duration</label>
+                                    <input type="range" min="3" max="10" value="5" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                                    <div class="flex justify-between text-xs text-gray-400 mt-1">
+                                        <span>3s</span>
+                                        <span>5s</span>
+                                        <span>10s</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-400 mb-1">Offset from Sync</label>
+                                    <input type="range" min="0" max="60" value="15" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                                    <div class="flex justify-between text-xs text-gray-400 mt-1">
+                                        <span>0s</span>
+                                        <span>15s</span>
+                                        <span>60s</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="mt-4 w-full py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition">
+                                Apply Changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Analytics Section -->
+        <section id="analytics" class="mb-12">
+            <h2 class="text-2xl font-bold mb-6">Traffic Analytics</h2>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div class="bg-gray-800 rounded-xl p-6 shadow-lg lg:col-span-2">
+                    <h3 class="text-xl font-bold mb-4">Traffic Flow Trends</h3>
+                    <div class="chart-container">
+                        <canvas id="trafficFlowChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-800 rounded-xl p-6 shadow-lg">
+                    <h3 class="text-xl font-bold mb-4">Peak Hours</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm text-gray-400">Morning (7-9 AM)</span>
+                                <span class="text-sm font-medium">78%</span>
+                            </div>
+                            <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-orange-500 to-amber-400 rounded-full" style="width: 78%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm text-gray-400">Noon (12-2 PM)</span>
+                                <span class="text-sm font-medium">45%</span>
+                            </div>
+                            <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-yellow-500 to-amber-400 rounded-full" style="width: 45%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm text-gray-400">Evening (5-7 PM)</span>
+                                <span class="text-sm font-medium">82%</span>
+                            </div>
+                            <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-red-500 to-orange-400 rounded-full" style="width: 82%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-sm text-gray-400">Night (9-11 PM)</span>
+                                <span class="text-sm font-medium">28%</span>
+                            </div>
+                            <div class="h-2 bg-gray-700 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-blue-500 to-blue-300 rounded-full" style="width: 28%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 p-4 bg-gray-700/50 rounded-lg">
+                        <h4 class="font-medium mb-2">Recommendation</h4>
+                        <p class="text-sm text-gray-300">
+                            Extend green light duration on Main Avenue during evening peak by 15% to improve flow.
+                        </p>
+                        <button class="mt-3 px-3 py-1 bg-blue-600 hover:bg-blue-700 rounded text-sm transition">
+                            Apply Suggestion
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-gray-800 rounded-xl p-6 shadow-lg">
+                    <h3 class="text-xl font-bold mb-4">Incident Hotspots</h3>
+                    <div class="chart-container">
+                        <canvas id="incidentChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-800 rounded-xl p-6 shadow-lg">
+                    <h3 class="text-xl font-bold mb-4">Emission Reduction</h3>
+                    <div class="chart-container">
+                        <canvas id="emissionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Alerts Section -->
+        <section id="alerts" class="mb-12">
+            <h2 class="text-2xl font-bold mb-6">Traffic Alerts</h2>
+            
+            <div class="bg-gray-800 rounded-xl shadow-lg overflow-hidden">
+                <div class="grid grid-cols-12 bg-gray-700/50 p-4 font-medium">
+                    <div class="col-span-2">Time</div>
+                    <div class="col-span-3">Location</div>
+                    <div class="col-span-4">Description</div>
+                    <div class="col-span-2">Severity</div>
+                    <div class="col-span-1">Actions</div>
+                </div>
+                
+                <div class="divide-y divide-gray-700/50">
+                    <!-- Alert 1 -->
+                    <div class="grid grid-cols-12 p-4 hover:bg-gray-700/30 transition items-center">
+                        <div class="col-span-2">
+                            <p class="font-medium">08:42 AM</p>
+                            <p class="text-sm text-gray-400">Today</p>
+                        </div>
+                        <div class="col-span-3">
+                            <p>Main Ave & 5th St</p>
+                            <p class="text-sm text-gray-400">Intersection #42</p>
+                        </div>
+                        <div class="col-span-4">
+                            <p>Vehicle breakdown in right lane</p>
+                            <p class="text-sm text-gray-400">Reported by Officer Daniels</p>
+                        </div>
+                        <div class="col-span-2">
+                            <span class="px-2 py-1 bg-yellow-900/30 text-yellow-400 rounded text-sm">Moderate</span>
+                        </div>
+                        <div class="col-span-1 flex justify-end">
+                            <button class="p-1 text-gray-400 hover:text-blue-400 transition">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Alert 2 -->
+                    <div class="grid grid-cols-12 p-4 hover:bg-gray-700/30 transition items-center">
+                        <div class="col-span-2">
+                            <p class="font-medium">07:15 AM</p>
+                            <p class="text-sm text-gray-400">Today</p>
+                        </div>
+                        <div class="col-span-3">
+                            <p>North Bridge</p>
+                            <p class="text-sm text-gray-400">Approach from downtown</p>
+                        </div>
+                        <div class="col-span-4">
+                            <p>Heavy congestion due to accident</p>
+                            <p class="text-sm text-gray-400">2 vehicles involved</p>
+                        </div>
+                        <div class="col-span-2">
+                            <span class="px-2 py-1 bg-red-900/30 text-red-400 rounded text-sm">High</span>
+                        </div>
+                        <div class="col-span-1 flex justify-end">
+                            <button class="p-1 text-gray-400 hover:text-blue-400 transition">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Alert 3 -->
+                    <div class="grid grid-cols-12 p-4 hover:bg-gray-700/30 transition items-center">
+                        <div class="col-span-2">
+                            <p class="font-medium">06:30 AM</p>
+                            <p class="text-sm text-gray-400">Today</p>
+                        </div>
+                        <div class="col-span-3">
+                            <p>South Express</p>
+                            <p class="text-sm text-gray-400">Exit 42B</p>
+                        </div>
+                        <div class="col-span-4">
+                            <p>Traffic light malfunction</p>
+                            <p class="text-sm text-gray-400">Flashing red in all directions</p>
+                        </div>
+                        <div class="col-span-2">
+                            <span class="px-2 py-1 bg-red-900/30 text-red-400 rounded text-sm">High</span>
+                        </div>
+                        <div class="col-span-1 flex justify-end">
+                            <button class="p-1 text-gray-400 hover:text-blue-400 transition">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Alert 4 -->
+                    <div class="grid grid-cols-12 p-4 hover:bg-gray-700/30 transition items-center">
+                        <div class="col-span-2">
+                            <p class="font-medium">Yesterday</p>
+                            <p class="text-sm text-gray-400">5:45 PM</p>
+                        </div>
+                        <div class="col-span-3">
+                            <p>Central Cross</p>
+                            <p class="text-sm text-gray-400">Near City Hall</p>
+                        </div>
+                        <div class="col-span-4">
+                            <p>Pedestrian crossing violation</p>
+                            <p class="text-sm text-gray-400">Multiple reports</p>
+                        </div>
+                        <div class="col-span-2">
+                            <span class="px-2 py-1 bg-yellow-900/30 text-yellow-400 rounded text-sm">Moderate</span>
+                        </div>
+                        <div class="col-span-1 flex justify-end">
+                            <button class="p-1 text-gray-400 hover:text-blue-400 transition">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Alert 5 -->
+                    <div class="grid grid-cols-12 p-4 hover:bg-gray-700/30 transition items-center">
+                        <div class="col-span-2">
+                            <p class="font-medium">Yesterday</p>
+                            <p class="text-sm text-gray-400">3:20 PM</p>
+                        </div>
+                        <div class="col-span-3">
+                            <p>West Overpass</p>
+                            <p class="text-sm text-gray-400">Construction zone</p>
+                        </div>
+                        <div class="col-span-4">
+                            <p>Lane closure for repairs</p>
+                            <p class="text-sm text-gray-400">Expected until Friday</p>
+                        </div>
+                        <div class="col-span-2">
+                            <span class="px-2 py-1 bg-blue-900/30 text-blue-400 rounded text-sm">Low</span>
+                        </div>
+                        <div class="col-span-1 flex justify-end">
+                            <button class="p-1 text-gray-400 hover:text-blue-400 transition">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-4 bg-gray-700/50 text-center">
+                    <button class="px-4 py-2 bg-gray-600 hover:bg-gray-500 rounded-lg transition">
+                        View All Alerts
+                    </button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Settings Section -->
+        <section id="settings" class="mb-12">
+            <h2 class="text-2xl font-bold mb-6">System Settings</h2>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-gray-800 rounded-xl p-6 shadow-lg lg:col-span-2">
+                    <h3 class="text-xl font-bold mb-4">System Configuration</h3>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">System Mode</label>
+                            <div class="flex space-x-4">
+                                <button class="px-4 py-2 bg-blue-600 rounded-lg transition">Automatic</button>
+                                <button class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">Manual</button>
+                                <button class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">Maintenance</button>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2">AI Optimization Level</label>
+                            <input type="range" min="0" max="100" value="75" class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                            <div class="flex justify-between text-xs text-gray-400 mt-1">
+                                <span>Basic</span>
+                                <span>Balanced</span>
+                                <span>Aggressive</span>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Data Collection</label>
+                            <div class="space-y-2">
+                                <label class="flex items-center space-x-2">
+                                    <input type="checkbox" class="form-checkbox rounded text-blue-500" checked>
+                                    <span>Traffic flow data</span>
+                                </label>
+                                <label class="flex items-center space-x-2">
+                                    <input type="checkbox" class="form-checkbox rounded text-blue-500" checked>
+                                    <span>Incident reports</span>
+                                </label>
+                                <label class="flex items-center space-x-2">
+                                    <input type="checkbox" class="form-checkbox rounded text-blue-500">
+                                    <span>Vehicle identification</span>
+                                </label>
+                                <label class="flex items-center space-x-2">
+                                    <input type="checkbox" class="form-checkbox rounded text-blue-500" checked>
+                                    <span>Environmental impact</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Alert Thresholds</label>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Congestion</label>
+                                    <select class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-sm">
+                                        <option>Medium (50%)</option>
+                                        <option selected>High (70%)</option>
+                                        <option>Very High (85%)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Incidents</label>
+                                    <select class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-sm">
+                                        <option>Low (1/hour)</option>
+                                        <option selected>Medium (3/hour)</option>
+                                        <option>High (5+/hour)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Emissions</label>
+                                    <select class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-sm">
+                                        <option selected>10% above target</option>
+                                        <option>20% above target</option>
+                                        <option>30% above target</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-end space-x-3">
+                            <button class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">
+                                Reset
+                            </button>
+                            <button class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition">
+                                Save Changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-800 rounded-xl p-6 shadow-lg">
+                    <h3 class="text-xl font-bold mb-4">System Status</h3>
+                    
+                    <div class="space-y-4">
+                        <div class="p-4 bg-gray-700/50 rounded-lg">
+                            <div class="flex justify-between items-center mb-2">
+                                <h4 class="font-medium">Camera Network</h4>
+                                <span class="text-sm px-2 py-1 bg-green-900/30 text-green-400 rounded">Online</span>
+                            </div>
+                            <p class="text-sm text-gray-400">48/50 cameras operational</p>
+                            <div class="mt-2 h-2 bg-gray-600 rounded-full overflow-hidden">
+                                <div class="h-full bg-green-500 rounded-full" style="width: 96%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="p-4 bg-gray-700/50 rounded-lg">
+                            <div class="flex justify-between items-center mb-2">
+                                <h4 class="font-medium">Traffic Signals</h4>
+                                <span class="text-sm px-2 py-1 bg-green-900/30 text-green-400 rounded">Online</span>
+                            </div>
+                            <p class="text-sm text-gray-400">127/128 signals connected</p>
+                            <div class="mt-2 h-2 bg-gray-600 rounded-full overflow-hidden">
+                                <div class="h-full bg-green-500 rounded-full" style="width: 99%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="p-4 bg-gray-700/50 rounded-lg">
+                            <div class="flex justify-between items-center mb-2">
+                                <h4 class="font-medium">Sensors</h4>
+                                <span class="text-sm px-2 py-1 bg-yellow-900/30 text-yellow-400 rounded">Degraded</span>
+                            </div>
+                            <p class="text-sm text-gray-400">85/92 sensors reporting</p>
+                            <div class="mt-2 h-2 bg-gray-600 rounded-full overflow-hidden">
+                                <div class="h-full bg-yellow-500 rounded-full" style="width: 92%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="p-4 bg-gray-700/50 rounded-lg">
+                            <div class="flex justify-between items-center mb-2">
+                                <h4 class="font-medium">AI Processing</h4>
+                                <span class="text-sm px-2 py-1 bg-green-900/30 text-green-400 rounded">Online</span>
+                            </div>
+                            <p class="text-sm text-gray-400">Processing 42 requests/sec</p>
+                            <div class="mt-2 h-2 bg-gray-600 rounded-full overflow-hidden">
+                                <div class="h-full bg-blue-500 rounded-full" style="width: 72%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="p-4 bg-blue-900/10 rounded-lg border border-blue-900/30">
+                            <h4 class="font-medium mb-2">System Uptime</h4>
+                            <p class="text-2xl font-bold">99.97%</p>
+                            <p class="text-sm text-gray-400 mt-1">Last incident: 14 days ago</p>
+                            <button class="mt-3 w-full py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition">
+                                View Logs
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-800 py-8">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <i class="fas fa-traffic-light text-blue-400 text-2xl"></i>
+                        <h3 class="text-xl font-bold">Smart<span class="text-blue-400">Traffic</span></h3>
+                    </div>
+                    <p class="text-gray-400 text-sm">
+                        Advanced traffic management solutions for modern cities. Reducing congestion and emissions through intelligent systems.
+                    </p>
+                    <div class="flex space-x-4 mt-4">
+                        <a href="#" class="text-gray-400 hover:text-blue-400 transition">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-blue-400 transition">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-blue-400 transition">
+                            <i class="fab fa-github"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold mb-4">Solutions</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition text-sm">Traffic Monitoring</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition text-sm">Smart Signals</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition text-sm">Incident Detection</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition text-sm">Emission Tracking</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition text-sm">Predictive Analytics</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold mb-4">Resources</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition text-sm">Documentation</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition text-sm">API Reference</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition text-sm">Case Studies</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition text-sm">White Papers</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-blue-400 transition text-sm">Blog</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold mb-4">Contact</h4>
+                    <ul class="space-y-2">
+                        <li class="text-gray-400 text-sm">123 Smart City Blvd</li>
+                        <li class="text-gray-400 text-sm">Tech District, TC 10101</li>
+                        <li class="text-gray-400 text-sm">support@smarttraffic.io</li>
+                        <li class="text-gray-400 text-sm">+1 (555) 123-4567</li>
+                    </ul>
+                    <button class="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition text-sm">
+                        Request Demo
+                    </button>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-700/50 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
+                <p class="text-gray-500 text-sm">© 2023 SmartTraffic. All rights reserved.</p>
+                <div class="flex space-x-6 mt-4 md:mt-0">
+                    <a href="#" class="text-gray-500 hover:text-gray-400 transition text-sm">Privacy Policy</a>
+                    <a href="#" class="text-gray-500 hover:text-gray-400 transition text-sm">Terms of Service</a>
+                    <a href="#" class="text-gray-500 hover:text-gray-400 transition text-sm">Cookies</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Theme toggle
+        const themeToggle = document.getElementById('theme-toggle');
+        const html = document.documentElement;
+        
+        themeToggle.addEventListener('click', () => {
+            html.classList.toggle('dark');
+            if (html.classList.contains('dark')) {
+                themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+            } else {
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+            }
+        });
+        
+        // Traffic light animation
+        function cycleLights() {
+            const lights1 = document.querySelectorAll('#light1, #light2, #light3');
+            
+            setInterval(() => {
+                lights1.forEach(light => {
+                    const current = light.classList.contains('active');
+                    light.classList.toggle('active', !current);
+                });
+            }, 3000);
+        }
+        
+        cycleLights();
+        
+        // Vehicle movement animation
+        function moveVehicles() {
+            const vehicles = document.querySelectorAll('.vehicle');
+            
+            setInterval(() => {
+                vehicles.forEach(vehicle => {
+                    const currentLeft = parseInt(vehicle.style.left);
+                    let newLeft = currentLeft + Math.random() * 2;
+                    
+                    if (newLeft > 90) {
+                        newLeft = -5;
+                    }
+                    
+                    vehicle.style.left = `${newLeft}%`;
+                    
+                    // Randomly change vertical position near intersections
+                    if (Math.random() > 0.95) {
+                        const currentTop = parseInt(vehicle.style.top);
+                        const newTop = currentTop + (Math.random() > 0.5 ? 120 : -120);
+                        
+                        if (newTop > 50 && newTop < 350) {
+                            vehicle.style.top = `${newTop}px`;
+                        }
+                    }
+                });
+            }, 100);
+        }
+        
+        moveVehicles();
+        
+        // Charts
+        document.addEventListener('DOMContentLoaded', function() {
+            // Traffic Flow Chart
+            const trafficFlowCtx = document.getElementById('trafficFlowChart').getContext('2d');
+            const trafficFlowChart = new Chart(trafficFlowCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [
+                        {
+                            label: 'Main Avenue',
+                            data: [65, 59, 70, 71, 68, 55, 40],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'North Bridge',
+                            data: [45, 40, 48, 52, 55, 45, 35],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'South Express',
+                            data: [72, 70, 75, 73, 70, 60, 50],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: '#e2e8f0'
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#94a3b8'
+                            },
+                            grid: {
+                                color: 'rgba(148, 163, 184, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#94a3b8'
+                            },
+                            grid: {
+                                color: 'rgba(148, 163, 184, 0.1)'
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+            
+            // Incident Chart
+            const incidentCtx = document.getElementById('incidentChart').getContext('2d');
+            const incidentChart = new Chart(incidentCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Traffic Incidents',
+                        data: [12, 19, 15, 11, 9, 7],
+                        backgroundColor: [
+                            'rgba(239, 68, 68, 0.7)',
+                            'rgba(234, 88, 12, 0.7)',
+                            'rgba(234, 179, 8, 0.7)',
+                            'rgba(34, 197, 94, 0.7)',
+                            'rgba(59, 130, 246, 0.7)',
+                            'rgba(139, 92, 246, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(239, 68, 68, 1)',
+                            'rgba(234, 88, 12, 1)',
+                            'rgba(234, 179, 8, 1)',
+                            'rgba(34, 197, 94, 1)',
+                            'rgba(59, 130, 246, 1)',
+                            'rgba(139, 92, 246, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: true
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#94a3b8'
+                            },
+                            grid: {
+                                color: 'rgba(148, 163, 184, 0.1)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#94a3b8'
+                            },
+                            grid: {
+                                color: 'rgba(148, 163, 184, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Emission Chart
+            const emissionCtx = document.getElementById('emissionChart').getContext('2d');
+            const emissionChart = new Chart(emissionCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Reduced Emissions', 'Baseline'],
+                    datasets: [{
+                        data: [65, 35],
+                        backgroundColor: [
+                            'rgba(34, 197, 94, 0.7)',
+                            'rgba(71, 85, 105, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(34, 197, 94, 1)',
+                            'rgba(71, 85, 105, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#e2e8f0'
+                            }
+                        },
+                        tooltip: {
+                            enabled: true
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        });
+    </script>
+</body>
+</html>
